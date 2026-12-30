@@ -987,7 +987,6 @@
               "duration": "5 minutes",
               "estimated_duration": 5,
               "required": true,
-              "requires_video": "video_02_02",
               "status": "active",
               "content": ""
             },
@@ -1034,30 +1033,9 @@
               "required": true,
               "status": "active",
               "content": ""
-            },
-            {
-              "item_id": "video_02_02",
-              "type": "video",
-              "title": "Late Assignment Submission",
-              "description": "Dialog between team members: Dilan (group leader) and Kavindi (group member). Dilan: \"Kavindi, it's ten o'clock. Where is your section?\" Watch how heedfulness, mindfulness, and awareness influence the outcome.",
-              "duration": null,
-              "url": "/Videos/video_02_02.mp4",
-              "category": "video",
-              "content": "Dialog between team members: Dilan (group leader) and Kavindi (group member). Dilan: \"Kavindi, it's ten o'clock. Where is your section?\" Watch how heedfulness, mindfulness, and awareness influence the outcome."
-            },
-            {
-              "item_id": "reflection_02_05",
-              "display_category": "Video-Based Activity",
-              "requires_video": "video_02_02",
-              "title": "Video-Based Reflection – Applying Awareness",
-              "question": "You are participating in a team activity and notice that you are suddenly becoming overly aggressive and competitive. How will you apply awareness here?",
-              "category": "reflection",
-              "type": "reflection",
-              "content": "You are participating in a team activity and notice that you are suddenly becoming overly aggressive and competitive. How will you apply awareness here?"
             }
           ],
           "required_item_ids": [
-            "video_02_02",
             "activity_02_04_late_assignment"
           ]
         }
@@ -1433,16 +1411,6 @@
               "content": ""
             },
             {
-              "item_id": "video_03_01",
-              "type": "video",
-              "title": "Put Out the Spark",
-              "description": "A 60-second vertical video following Ravi, a university student, through a stressful morning. It demonstrates how a small event can grow into a chain reaction and how selective filtering creates space for a conscious response.",
-              "duration": "1 minute",
-              "url": null,
-              "category": "video",
-              "content": "A 60-second vertical video following Ravi, a university student, through a stressful morning. It demonstrates how a small event can grow into a chain reaction and how selective filtering creates space for a conscious response."
-            },
-            {
               "item_id": "reflection_03_05",
               "question": "Think about a small frustrating event that affected the rest of your day. At which stage could you have used selective filtering to prevent the emotional spark from spreading?",
               "category": "reflection",
@@ -1452,7 +1420,6 @@
             }
           ],
           "required_item_ids": [
-            "video_03_01",
             "Video-Based_Activity_03_01"
           ]
         },
@@ -1752,7 +1719,9 @@
               "category": "reflection",
               "display_category": "Personal Practice",
               "practice_subtype": "Reflection",
-              "content": "Which thinking trap (Hedonic Treadmill, Unrealistic Expectations, Superiority Bias, Inferiority Bias, or Perfectionism) shows up most often for you, and how does it affect your well-being?"
+              "content": "Which thinking trap (Hedonic Treadmill, Unrealistic Expectations, Superiority Bias, Inferiority Bias, or Perfectionism) shows up most often for you, and how does it affect your well-being?",
+              "optional": true,
+              "required": false
             }
           ],
           "required_item_ids": [
@@ -1880,7 +1849,9 @@
               "category": "reflection",
               "display_category": "Personal Practice",
               "practice_subtype": "Reflection",
-              "content": "When you compared how you speak to a friend versus how you speak to yourself, what pattern stood out most?"
+              "content": "When you compared how you speak to a friend versus how you speak to yourself, what pattern stood out most?",
+              "optional": true,
+              "required": false
             }
           ],
           "required_item_ids": [
@@ -1989,7 +1960,9 @@
               "category": "reflection",
               "display_category": "Personal Practice",
               "practice_subtype": "Reflection",
-              "content": "Which of the Eight Worldly Concerns pulls most strongly at your happiness right now, and what internal quality could help you stay steadier?"
+              "content": "Which of the Eight Worldly Concerns pulls most strongly at your happiness right now, and what internal quality could help you stay steadier?",
+              "optional": true,
+              "required": false
             }
           ],
           "required_item_ids": [
@@ -2037,7 +2010,9 @@
               "category": "reflection",
               "display_category": "Personal Practice",
               "practice_subtype": "Reflection",
-              "content": "Which self-compassion tool from this module will you commit to using this week when you feel stressed or self-critical, and what is your first step?"
+              "content": "Which self-compassion tool from this module will you commit to using this week when you feel stressed or self-critical, and what is your first step?",
+              "optional": true,
+              "required": false
             }
           ],
           "required_item_ids": [
@@ -3144,9 +3119,9 @@
               "objective_id": "obj_06_06",
               "type": "activity",
               "title": "Naikan – Three Questions",
-              "display_category": "Activity",
+              "display_category": "Video-Based Activity",
               "category": "activity",
-              "activity_type": "interactive_activity",
+              "activity_type": "Video-Based Activity",
               "activity_group": "naikan_practice",
               "group_title": "Practising Naikan",
               "group_subtitle": "Look inside and reflect on what you have received, what you have given and the troubles you may have caused.",
@@ -3156,6 +3131,8 @@
               "duration": "10 minutes",
               "estimated_duration": 10,
               "required": true,
+              "video_id": "video_06_01",
+              "video_based": true,
               "status": "active",
               "content": ""
             },
@@ -3165,7 +3142,7 @@
               "title": "Three Questions – A Naikan Practice",
               "description": "A 60-second video featuring Hasini, a student reflecting on her relationship with her older sister Thilini. Through the three Naikan questions, she recognizes what she has received, what she has given and the troubles she may have caused. The video illustrates how reflection can support gratitude and forgiveness.",
               "duration": "1 minute",
-              "url": null,
+              "url": "/Videos/Video 06_06.mp4",
               "category": "video",
               "content": "A 60-second video featuring Hasini, a student reflecting on her relationship with her older sister Thilini. Through the three Naikan questions, she recognizes what she has received, what she has given and the troubles she may have caused. The video illustrates how reflection can support gratitude and forgiveness."
             },

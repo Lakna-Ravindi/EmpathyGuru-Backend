@@ -76,9 +76,9 @@ _CANONICAL_OBJECTIVES_BY_SKILL: Dict[str, set[str]] = {
 
 _SINHALA_SINGLISH_SEEK_GLOSSARY: tuple[tuple[str, str], ...] = (
     # Skill 04 (Self-Compassion) Sinhala Unicode & Singlish
-    ("ස්වයං අනුකම්පාව", "self compassion"),
-    ("ආත්ම අනුකම්පාව", "self compassion"),
-    ("ස්වයං කරුණාව", "self compassion"),
+    ("ස්වයං  කරුණාව", "self compassion"),
+    ("ආත්ම  කරුණාව", "self compassion"),
+    ("ස්වයං දයානුකම්පාව", "self compassion"),
     ("swayang anukampawa", "self compassion"),
     ("swayan anukampawa", "self compassion"),
     ("athma anukampawa", "self compassion"),

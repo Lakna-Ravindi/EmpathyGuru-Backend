@@ -858,6 +858,9 @@ class ProgressService:
                                 existing["questions"] = entry["questions"]
                                 if "passing_score" in entry:
                                     existing["passing_score"] = entry["passing_score"]
+                            for meta_key in ("optional", "required", "display_category", "practice_subtype"):
+                                if meta_key in entry:
+                                    existing[meta_key] = entry[meta_key]
                             continue
                         objective["items"].append({
                             **entry,
@@ -945,11 +948,27 @@ class ProgressService:
         return round(sum(values) / len(values), 1)
 
     @staticmethod
-    def _progress_item_ids(objective):
+    def _is_optional_item(item):
+        """Return True for optional items, including all Personal Practices."""
+        if not isinstance(item, dict):
+            return False
+        if item.get("optional") is True or item.get("required") is False:
+            return True
+        display_category = str(item.get("display_category") or "").strip().lower()
+        item_type = str(item.get("type") or "").strip().lower()
+        category = str(item.get("category") or "").strip().lower()
+        return (
+            display_category == "personal practice"
+            or item_type == "practice"
+            or category in {"grounding_practice", "grounding"}
+        )
+
+    @classmethod
+    def _progress_item_ids(cls, objective):
         item_ids = {
             item["item_id"]
             for item in objective.get("items", [])
-            if item.get("item_id") and not item.get("optional")
+            if item.get("item_id") and not cls._is_optional_item(item)
         }
         required_item_ids = set(objective.get("required_item_ids", []))
         return required_item_ids & item_ids if required_item_ids else item_ids
@@ -965,7 +984,7 @@ class ProgressService:
             required_ids = set(objective.get("required_item_ids") or [])
             for item in objective.get("items", []):
                 item_id = item.get("item_id")
-                if not item_id or item.get("optional") is True:
+                if not item_id or ProgressService._is_optional_item(item):
                     continue
                 if required_ids and item_id not in required_ids:
                     continue
@@ -989,7 +1008,7 @@ class ProgressService:
         )
         for item in objective.get("items", []):
             item_id = item.get("item_id")
-            if not item_id or item.get("optional") is True:
+            if not item_id or ProgressService._is_optional_item(item):
                 continue
             if required_ids and item_id not in required_ids:
                 continue
