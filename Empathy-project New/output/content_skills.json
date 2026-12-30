@@ -978,7 +978,6 @@
             "duration": "5 minutes",
             "estimated_duration": 5,
             "required": true,
-            "requires_video": "video_02_02",
             "status": "active"
           },
           {
@@ -1024,28 +1023,10 @@
             "status": "active"
           }
         ],
-        "videos": [
-          {
-            "item_id": "video_02_02",
-            "type": "video",
-            "title": "Late Assignment Submission",
-            "description": "Dialog between team members: Dilan (group leader) and Kavindi (group member). Dilan: \"Kavindi, it's ten o'clock. Where is your section?\" Watch how heedfulness, mindfulness, and awareness influence the outcome.",
-            "duration": null,
-            "url": "/Videos/video_02_02.mp4",
-            "category": "video"
-          }
-        ],
+        "videos": [],
         "quiz": null,
-        "reflection": {
-          "item_id": "reflection_02_05",
-          "display_category": "Video-Based Activity",
-          "requires_video": "video_02_02",
-          "title": "Video-Based Reflection – Applying Awareness",
-          "question": "You are participating in a team activity and notice that you are suddenly becoming overly aggressive and competitive. How will you apply awareness here?",
-          "category": "reflection"
-        },
+        "reflection": null,
         "required_items": [
-          "video_02_02",
           "activity_02_04_late_assignment"
         ]
       }
@@ -1425,17 +1406,7 @@
             "status": "active"
           }
         ],
-        "videos": [
-          {
-            "item_id": "video_03_01",
-            "type": "video",
-            "title": "Put Out the Spark",
-            "description": "A 60-second vertical video following Ravi, a university student, through a stressful morning. It demonstrates how a small event can grow into a chain reaction and how selective filtering creates space for a conscious response.",
-            "duration": "1 minute",
-            "url": null,
-            "category": "video"
-          }
-        ],
+        "videos": [],
         "quiz": null,
         "reflection": {
           "item_id": "reflection_03_05",
@@ -1443,7 +1414,6 @@
           "category": "reflection"
         },
         "required_items": [
-          "video_03_01",
           "Video-Based_Activity_03_01"
         ]
       },
@@ -1567,12 +1537,6 @@
         "title": "Spark to Forest Fire Model",
         "type": "Learning Model",
         "description": "A model inspired by the Atlas of Emotions by Paul and Eve Ekman that explains how a precondition, event, perception database, trigger, emotional response, and action are connected."
-      },
-      {
-        "resource_id": "resource_03_02",
-        "title": "Put Out the Spark",
-        "type": "Video",
-        "description": "A 60-second video showing how selective filtering and grounding can interrupt an emotional chain reaction."
       }
     ],
     "summary": "Skill 3 develops emotional awareness by helping learners observe their mental experiences, distinguish beneficial and harmful mental states, understand how emotional reactions develop, and create space between feelings, speech, and actions through selective filtering and calming practices.",
@@ -1766,7 +1730,9 @@
           "instructions": "Describe a pattern you have noticed and how it makes you feel.",
           "category": "reflection",
           "display_category": "Personal Practice",
-          "practice_subtype": "Reflection"
+          "practice_subtype": "Reflection",
+          "optional": true,
+          "required": false
         },
         "required_items": [
           "content_04_02",
@@ -1896,7 +1862,9 @@
           "instructions": "Reflect honestly without judging yourself.",
           "category": "reflection",
           "display_category": "Personal Practice",
-          "practice_subtype": "Reflection"
+          "practice_subtype": "Reflection",
+          "optional": true,
+          "required": false
         },
         "required_items": [
           "content_04_06",
@@ -2008,7 +1976,9 @@
           "instructions": "Reflect on how your thoughts shape your reaction to external ups and downs.",
           "category": "reflection",
           "display_category": "Personal Practice",
-          "practice_subtype": "Reflection"
+          "practice_subtype": "Reflection",
+          "optional": true,
+          "required": false
         },
         "required_items": [
           "content_04_03",
@@ -2057,7 +2027,9 @@
           "instructions": "Choose one concrete tool and describe when you will use it.",
           "category": "reflection",
           "display_category": "Personal Practice",
-          "practice_subtype": "Reflection"
+          "practice_subtype": "Reflection",
+          "optional": true,
+          "required": false
         },
         "required_items": [
           "content_04_04",
@@ -3182,7 +3154,7 @@
             "objective_id": "obj_06_06",
             "type": "activity",
             "title": "Naikan – Three Questions",
-            "display_category": "Activity",
+            "display_category": "Video-Based Activity",
             "category": "activity",
             "activity_type": "Video-Based Activity",
             "activity_group": "naikan_practice",
@@ -3194,6 +3166,8 @@
             "duration": "10 minutes",
             "estimated_duration": 10,
             "required": true,
+            "video_id": "video_06_01",
+            "video_based": true,
             "status": "active"
           }
         ],
@@ -3204,7 +3178,7 @@
             "title": "Three Questions – A Naikan Practice",
             "description": "A 60-second video featuring Hasini, a student reflecting on her relationship with her older sister Thilini. Through the three Naikan questions, she recognizes what she has received, what she has given and the troubles she may have caused. The video illustrates how reflection can support gratitude and forgiveness.",
             "duration": "1 minute",
-            "url": null,
+            "url": "/Videos/Video 06_06.mp4",
             "category": "video"
           }
         ],

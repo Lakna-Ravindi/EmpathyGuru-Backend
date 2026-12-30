@@ -978,7 +978,6 @@
             "duration": "5 நிமிடங்கள்",
             "estimated_duration": 5,
             "required": true,
-            "requires_video": "video_02_02",
             "status": "active"
           },
           {
@@ -1024,28 +1023,10 @@
             "status": "active"
           }
         ],
-        "videos": [
-          {
-            "item_id": "video_02_02",
-            "type": "video",
-            "title": "தாமதமான பணி சமர்ப்பித்தல்",
-            "description": "குழு உறுப்பினர்களுக்கிடையேயான உரையாடல்: திலான் (குழு தலைவர்) மற்றும் கவிந்தி (குழு உறுப்பினர்). திலான்: \"கவிந்தி, மணி பத்து ஆகிறது. உங்கள் பகுதி எங்கே?\" கவனமுடைமை, மனநிறைவு மற்றும் விழிப்புணர்வு ஆகியவை விளைவை எவ்வாறு பாதிக்கின்றன என்பதைப் பாருங்கள்.",
-            "duration": null,
-            "url": "/Videos/video_02_02.mp4",
-            "category": "video"
-          }
-        ],
+        "videos": [],
         "quiz": null,
-        "reflection": {
-          "item_id": "reflection_02_05",
-          "display_category": "வீடியோ அடிப்படையிலான செயல்பாடு",
-          "requires_video": "video_02_02",
-          "title": "வீடியோ அடிப்படையிலான சிந்தனை – விழிப்புணர்வைப் பயன்படுத்துதல்",
-          "question": "நீங்கள் ஒரு குழு செயல்பாட்டில் பங்கேற்கிறீர்கள், திடீரென்று நீங்கள் அதிகப்படியான ஆக்ரோஷமாகவும் போட்டி மனப்பான்மையுடனும் மாறுவதை கவனிக்கிறீர்கள். இங்கே விழிப்புணர்வை எவ்வாறு பயன்படுத்துவீர்கள்?",
-          "category": "reflection"
-        },
+        "reflection": null,
         "required_items": [
-          "video_02_02",
           "activity_02_04_late_assignment"
         ]
       }
@@ -1425,17 +1406,7 @@
             "status": "active"
           }
         ],
-        "videos": [
-          {
-            "item_id": "video_03_01",
-            "type": "video",
-            "title": "அந்தப் பொறி பறப்பதை நிறுத்துங்கள்",
-            "description": "பல்கலைக்கழக மாணவரான ரவி, ஒரு அழுத்தமான காலைப் பொழுதைக் கடந்து செல்வதைக் காட்டும் 60 வினாடி செங்குத்து வீடியோ. ஒரு சிறிய நிகழ்வு எவ்வாறு தொடர் வினையாக மாறக்கூடும் என்பதையும், தேர்வுசார் வடிகட்டுதல் (selective filtering) எவ்வாறு விழிப்புணர்வுடன் கூடிய பதிலுக்கான இடத்தை உருவாக்குகிறது என்பதையும் இது விளக்குகிறது.",
-            "duration": "1 நிமிடம்",
-            "url": null,
-            "category": "video"
-          }
-        ],
+        "videos": [],
         "quiz": null,
         "reflection": {
           "item_id": "reflection_03_05",
@@ -1443,7 +1414,6 @@
           "category": "reflection"
         },
         "required_items": [
-          "video_03_01",
           "Video-Based_Activity_03_01"
         ]
       },
@@ -1766,7 +1736,9 @@
           "instructions": "நீங்கள் கவனித்த ஒரு முறையை (pattern) விவரித்து, அது உங்களுக்கு எத்தகைய உணர்வைத் தருகிறது என்பதைக் கூறவும்.",
           "category": "reflection",
           "display_category": "தனிப்பட்ட பயிற்சி",
-          "practice_subtype": "Reflection"
+          "practice_subtype": "Reflection",
+          "optional": true,
+          "required": false
         },
         "required_items": [
           "content_04_02",
@@ -1896,7 +1868,9 @@
           "instructions": "Reflect honestly without judging yourself.",
           "category": "reflection",
           "display_category": "தனிப்பட்ட பயிற்சி",
-          "practice_subtype": "Reflection"
+          "practice_subtype": "Reflection",
+          "optional": true,
+          "required": false
         },
         "required_items": [
           "content_04_06",
@@ -2008,7 +1982,9 @@
           "instructions": "Reflect on how your thoughts shape your reaction to external ups and downs.",
           "category": "reflection",
           "display_category": "தனிப்பட்ட பயிற்சி",
-          "practice_subtype": "Reflection"
+          "practice_subtype": "Reflection",
+          "optional": true,
+          "required": false
         },
         "required_items": [
           "content_04_03",
@@ -2057,7 +2033,9 @@
           "instructions": "ஒரு உறுதியான கருவியைத் தேர்ந்தெடுத்து, அதை எப்போது பயன்படுத்துவீர்கள் என்பதை விவரிக்கவும்.",
           "category": "reflection",
           "display_category": "தனிப்பட்ட பயிற்சி",
-          "practice_subtype": "Reflection"
+          "practice_subtype": "Reflection",
+          "optional": true,
+          "required": false
         },
         "required_items": [
           "content_04_04",
@@ -2379,8 +2357,8 @@
           "item_id": "reflection_05_01",
           "type": "reflection",
           "questions": [
-            "When do you notice yourself automatically categorizing people?",
-            "How might your past experiences influence the way you view people who are different from you?"
+            "நீங்கள் தானாகவே மனிதர்களை வகைப்படுத்துவதை எப்போது கவனிக்கிறீர்கள்?",
+            "உங்களை விட வேறுபட்டவர்களை நீங்கள் பார்க்கும் விதத்தில் உங்கள் கடந்த கால அனுபவங்கள் எவ்வாறு தாக்கம் செலுத்தக்கூடும்?"
           ]
         },
         "quiz": null,
@@ -2439,11 +2417,11 @@
           "type": "reflection",
           "title": "நீங்கள் யார்? பிரதிபலிப்பு",
           "questions": [
-            "What insights emerged for you during this activity?",
-            "What were the differences in your answers between the two rounds?",
-            "What does this activity reveal about our identities?",
-            "How many identities do you think we have?",
-            "How many of our identities are seen by someone when they first meet us?"
+            "இந்தச் செயல்பாட்டின் போது உங்களுக்கு என்ன புரிதல்கள் ஏற்பட்டன?",
+            "இரண்டு சுற்றுகளுக்கு இடையே உங்கள் பதில்களில் இருந்த வேறுபாடுகள் என்ன?",
+            "இந்தச் செயல்பாடு நமது அடையாளங்களைப் பற்றி என்ன வெளிப்படுத்துகிறது?",
+            "நமக்கு எத்தனை அடையாளங்கள் இருப்பதாக நீங்கள் நினைக்கிறீர்கள்?",
+            "ஒருவர் நம்மை முதலில் சந்திக்கும்போது நமது அடையாளங்களில் எத்தனை அவர்களுக்குத் தெரிகின்றன?"
           ]
         },
         "quiz": null,
@@ -2506,8 +2484,8 @@
           "item_id": "reflection_05_03",
           "type": "reflection",
           "questions": [
-            "How can recognizing common humanity help you treat unfamiliar people with kindness and respect?",
-            "Why is impartiality different from treating everyone identically?"
+            "பொதுவான மனிதநேயத்தை அங்கீகரிப்பது, அறிமுகமில்லாதவர்களை அன்போடும் மரியாதையோடும் நடத்த உங்களுக்கு எவ்வாறு உதவும்?",
+            "பக்கச்சார்பின்மை என்பது அனைவரையும் ஒரே மாதிரியாக நடத்துவதிலிருந்து எவ்வாறு வேறுபடுகிறது?"
           ]
         },
         "quiz": null,
@@ -2652,9 +2630,9 @@
           "item_id": "reflection_05_04",
           "type": "reflection",
           "questions": [
-            "Have you ever noticed yourself making an assumption about someone before getting to know them?",
-            "How can you challenge a stereotype when you notice it influencing your thoughts?",
-            "How might seeking an individual's perspective help weaken categorical bias?"
+            "ஒருவரைப் பற்றித் தெரிந்துகொள்வதற்கு முன்பே நீங்கள் தானாக ஒரு ஊகம் செய்வதை எப்போதாவது கவனித்திருக்கிறீர்களா?",
+            "ஒரு ஒரே மாதிரியான கருத்து (stereotype) உங்கள் எண்ணங்களில் தாக்கம் செலுத்துவதை நீங்கள் கவனிக்கும்போது அதை எவ்வாறு சவால் செய்யலாம்?",
+            "ஒரு தனிநபரின் கண்ணோட்டத்தைத் தேடுவது வகைப்படுத்தப்பட்ட சார்பை எவ்வாறு வலுவிழக்கச் செய்ய உதவும்?"
           ]
         },
         "quiz": null,
@@ -2764,9 +2742,9 @@
           "item_id": "reflection_05_05",
           "type": "reflection",
           "questions": [
-            "What is one way you can extend kindness to someone outside your usual social circle?",
-            "How can you remind yourself of common humanity when interacting with someone you find difficult to understand?",
-            "What can you practise to reduce favoritism toward your own group?"
+            "உங்கள் வழக்கமான சமூக வட்டத்திற்கு வெளியே உள்ள ஒருவருக்கு அன்பைக் காட்டக்கூடிய ஒரு வழி என்ன?",
+            "புரிந்துகொள்ள கடினமான ஒருவருடன் பழகும்போது பொதுவான மனிதநேயத்தை உங்களுக்கு நீங்களே எவ்வாறு நினைவூட்டிக் கொள்ளலாம்?",
+            "உங்கள் சொந்தக் குழுவின் மீதான சார்புநிலையைக் குறைக்க நீங்கள் என்ன பயிற்சி செய்யலாம்?"
           ]
         },
         "quiz": null,
@@ -3018,6 +2996,8 @@
             "duration": "10 நிமிடங்கள்",
             "estimated_duration": 10,
             "required": true,
+            "video_id": "video_06_01",
+            "video_based": true,
             "status": "active"
           }
         ],
@@ -3150,6 +3130,8 @@
             "duration": "10 நிமிடங்கள்",
             "estimated_duration": 10,
             "required": true,
+            "video_id": "video_06_01",
+            "video_based": true,
             "status": "active"
           }
         ],
@@ -3194,6 +3176,8 @@
             "duration": "10 நிமிடங்கள்",
             "estimated_duration": 10,
             "required": true,
+            "video_id": "video_06_01",
+            "video_based": true,
             "status": "active"
           }
         ],
@@ -3204,7 +3188,7 @@
             "title": "மூன்று கேள்விகள் – ஒரு நைக்கான் பயிற்சி (A Naikan Practice)",
             "description": "தனது மூத்த சகோதரி திலினியுடன் உள்ள உறவைப் பற்றி சிந்திக்கும் மாணவி ஹசினியைக் கொண்ட 60 வினாடி வீடியோ. மூன்று நைக்கான் (Naikan) கேள்விகள் மூலம், தான் என்ன பெற்றாள், என்ன கொடுத்தாள், தான் என்ன தொல்லைகளை ஏற்படுத்தியிருக்கலாம் என்பதை அவர் உணர்கிறார். சுயபரிசீலனை எவ்வாறு நன்றியுணர்வு மற்றும் மன்னிப்புக்கு ஆதரவளிக்கும் என்பதை இந்த வீடியோ விளக்குகிறது.",
             "duration": "1 நிமிடம்",
-            "url": null,
+            "url": "/Videos/Video 06_06.mp4",
             "category": "video"
           }
         ],
@@ -3553,7 +3537,7 @@
           "item_id": "reflection_07_03",
           "type": "reflection",
           "optional": true,
-          "question": "Have you ever noticed yourself responding differently to the difficulties of people you know compared with strangers? What might help you extend your empathy more fairly?",
+          "question": "உங்களுக்குத் தெரிந்தவர்களின் சிரமங்களுக்கு நீங்கள் பதிலளிக்கும் விதமும், அறிமுகமில்லாதவர்களின் சிரமங்களுக்கு பதிலளிக்கும் விதமும் வேறுபடுவதை எப்போதாவது கவனித்திருக்கிறீர்களா? உங்கள் பரிவை மேலும் நியாயமாக விரிவுபடுத்த எது உதவும்?",
           "category": "reflection"
         },
         "required_items": [
