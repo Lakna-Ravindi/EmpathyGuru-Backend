@@ -14,6 +14,7 @@ from mongo_config import MONGODB_DATABASE, MONGODB_URI
 
 COLLECTIONS = (
     "users",
+    "sessions",
     "revoked_tokens",
     "rate_limits",
     "screening_results",
@@ -54,6 +55,16 @@ def initialize_database() -> dict[str, object]:
                     "unique": True,
                     "sparse": True,
                     "name": "uq_users_student_id",
+                }),
+            ],
+            "sessions": [
+                ([("session_id", ASCENDING)], {
+                    "unique": True,
+                    "name": "uq_sessions_session_id",
+                }),
+                ([("expires_at", ASCENDING)], {
+                    "expireAfterSeconds": 0,
+                    "name": "idx_sessions_ttl",
                 }),
             ],
             "screening_results": [

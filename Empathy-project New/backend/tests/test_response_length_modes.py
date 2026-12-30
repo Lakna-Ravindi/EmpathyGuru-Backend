@@ -365,7 +365,6 @@ def test_11_fallback_responses_respect_selected_mode():
 
 
 def test_12_safety_responses_remain_complete_in_both_modes(monkeypatch):
-    import jwt
     import auth
     from safety import SafetyStore
     from test_safety_gate_e2e import ThreadSafeDatabaseStub, UserStoreStub
@@ -373,11 +372,7 @@ def test_12_safety_responses_remain_complete_in_both_modes(monkeypatch):
     monkeypatch.setattr(auth, "JWT_SECRET_KEY", "test-secret-modes-key-with-32-chars!!")
     monkeypatch.setattr(auth, "get_user_store", lambda: UserStoreStub())
     monkeypatch.setattr(server, "safety_store", SafetyStore(ThreadSafeDatabaseStub()))
-    token = jwt.encode(
-        {"sub": "stu-safety-modes", "role": "student", "exp": 4_102_444_800},
-        "test-secret-modes-key-with-32-chars!!",
-        algorithm="HS256",
-    )
+    token = auth.create_access_token(UserStoreStub().find_by_id("stu-safety-modes"))
     client = server.app.test_client()
 
     # Ensure safety gate runs cleanly in both modes and preserves complete safety guidance

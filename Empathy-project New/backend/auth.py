@@ -15,15 +15,25 @@ from pymongo import MongoClient
 from pymongo.errors import DuplicateKeyError, PyMongoError
 from dotenv import load_dotenv
 from mongo_config import MONGODB_DATABASE, MONGODB_URI, get_mongo_client
+from session_store import SessionInvalidError, get_session_store, int_from_env
 
 # Authentication can be imported without server.py, so load the backend
 # configuration before reading JWT settings.
 load_dotenv(Path(__file__).resolve().parent / ".env")
 
 JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY")
-JWT_EXPIRY_HOURS = int(os.getenv("JWT_EXPIRY_HOURS", "24"))
 JWT_ALGORITHM = "HS256"
+# There is no refresh token: when this time is over the user logs in again.
+ACCESS_TOKEN_LIFETIME = timedelta(
+    minutes=int_from_env("ACCESS_TOKEN_EXPIRE_MINUTES", default=30, minimum=15, maximum=30)
+)
+REQUIRED_CLAIMS = ["sub", "sid", "tv", "jti", "iat", "exp"]
+# Changing any of these signs the user out everywhere.
+SECURITY_FIELDS = {"password_hash", "account_status", "role", "username"}
 logger = logging.getLogger(__name__)
+
+# Random per process and never stored, so it cannot be known from the source code.
+_EPHEMERAL_DEV_SECRET = secrets.token_urlsafe(48)
 
 INSECURE_JWT_SECRETS = {
     "fallback-secret-key-change-in-production",
@@ -57,15 +67,18 @@ def validate_jwt_secret(secret: str | None = None, is_production: bool | None = 
             raise RuntimeError("CRITICAL: JWT_SECRET_KEY is not configured in production environment.")
         clean = secret.strip()
         if clean.lower() in INSECURE_JWT_SECRETS:
-            raise RuntimeError(f"CRITICAL: JWT_SECRET_KEY uses a known insecure default '{clean}'.")
+            raise RuntimeError("CRITICAL: JWT_SECRET_KEY uses a known insecure default.")
         if len(clean) < 32:
             raise RuntimeError(f"CRITICAL: JWT_SECRET_KEY must be at least 32 characters in production (got {len(clean)}).")
         return clean
 
     # Development / testing fallback
     if not secret or not secret.strip():
-        logger.warning("JWT_SECRET_KEY is not configured. Using development secret.")
-        return "dev-insecure-secret-key-do-not-use-in-production-12345"
+        logger.warning(
+            "JWT_SECRET_KEY is not configured. Using a temporary random secret; "
+            "logins will stop working when the server restarts."
+        )
+        return _EPHEMERAL_DEV_SECRET
 
     return secret.strip()
 
@@ -152,7 +165,7 @@ class UserStore:
         expires_at = (
             datetime.fromtimestamp(exp_timestamp, tz=timezone.utc)
             if exp_timestamp
-            else datetime.now(timezone.utc) + timedelta(hours=JWT_EXPIRY_HOURS)
+            else datetime.now(timezone.utc) + ACCESS_TOKEN_LIFETIME
         )
         if not hasattr(self, "_revoked_tokens_memory"):
             self._revoked_tokens_memory = set()
@@ -215,6 +228,7 @@ class UserStore:
             "email": email.lower(),
             "password_hash": password_hash,
             "role": role,
+            "token_version": 0,
             "created_at": datetime.now(timezone.utc),
         }
         if name is not None:
@@ -271,10 +285,11 @@ class UserStore:
 
     def update_user(self, user_id, changes):
         self._require_database()
-        result = self.users.update_one(
-            {"_id": ObjectId(user_id)},
-            {"$set": changes},
-        )
+        update = {"$set": changes}
+        if SECURITY_FIELDS.intersection(changes):
+            # One atomic update, so old tokens stop working with the change.
+            update["$inc"] = {"token_version": 1}
+        result = self.users.update_one({"_id": ObjectId(user_id)}, update)
         return result.modified_count > 0 or result.matched_count > 0
 
     def delete_user(self, user_id):
@@ -296,22 +311,35 @@ def get_user_store():
     return _user_store
 
 
+def token_version_of(user) -> int:
+    """Accounts created before token versions existed count as version 0."""
+    return int(user.get("token_version") or 0)
+
+
 def create_access_token(student):
+    """Start a new login session and return its access token.
+
+    Raises PyMongoError when the session cannot be saved, so a token without a
+    server-side session is never issued.
+    """
     secret = get_jwt_secret()
     if not secret:
         raise RuntimeError("JWT_SECRET_KEY is not configured in the environment.")
 
-    now = datetime.now(timezone.utc)
+    session = get_session_store().create(str(student["_id"]))
+    now = session["created_at"]
 
     payload = {
         "jti": secrets.token_hex(8),
         "sub": str(student["_id"]),
+        "sid": session["session_id"],
+        "tv": token_version_of(student),
         "student_id": student.get("student_id", str(student["_id"])),
         "username": student["username"],
         "email": student["email"],
         "role": student.get("role", "student"),
         "iat": now,
-        "exp": now + timedelta(hours=JWT_EXPIRY_HOURS),
+        "exp": min(now + ACCESS_TOKEN_LIFETIME, session["expires_at"]),
     }
 
     return jwt.encode(
@@ -321,89 +349,120 @@ def create_access_token(student):
     )
 
 
+def decode_access_token(token: str, verify_exp: bool = True) -> dict:
+    """Check the signature and claims. Raises jwt.InvalidTokenError when invalid."""
+    payload = jwt.decode(
+        token,
+        get_jwt_secret(),
+        algorithms=[JWT_ALGORITHM],
+        options={"require": REQUIRED_CLAIMS, "verify_exp": verify_exp},
+    )
+    for claim in ("sub", "sid"):
+        if not isinstance(payload[claim], str) or not payload[claim].strip():
+            raise jwt.InvalidTokenError(f"Invalid {claim} claim")
+    if type(payload["tv"]) is not int or payload["tv"] < 0:
+        raise jwt.InvalidTokenError("Invalid tv claim")
+    return payload
+
+
+def _bearer_token() -> str | None:
+    auth_header = request.headers.get("Authorization", "")
+    if not auth_header.startswith("Bearer "):
+        return None
+    return auth_header.split(" ", 1)[1].strip() or None
+
+
+def _auth_error(message: str, code: str, status: int = 401):
+    return jsonify({"error": message, "code": code}), status
+
+
 def require_auth(view_function):
     @wraps(view_function)
     def wrapped(*args, **kwargs):
-        auth_header = request.headers.get("Authorization", "")
-
-        if not auth_header.startswith("Bearer "):
-            return jsonify({
-                "error": "Authentication is required."
-            }), 401
-
-        token = auth_header.split(" ", 1)[1].strip()
-
-        secret = get_jwt_secret()
-        if not secret:
-            return jsonify({
-                "error": "Authentication service is unavailable."
-            }), 503
+        token = _bearer_token()
+        if token is None:
+            return _auth_error("Authentication is required.", "auth_required")
 
         try:
-            # Check if token has been revoked
+            payload = decode_access_token(token)
+
             user_store = get_user_store()
             if hasattr(user_store, "is_token_revoked") and user_store.is_token_revoked(token):
-                return jsonify({
-                    "error": "Token has been revoked. Please log in again."
-                }), 401
+                return _auth_error(
+                    "Token has been revoked. Please log in again.", "session_revoked"
+                )
 
-            payload = jwt.decode(
-                token,
-                secret,
-                algorithms=[JWT_ALGORITHM],
-            )
+            session_store = get_session_store()
+            session = session_store.validate(payload["sid"], payload["sub"])
 
             # MongoDB _id authenticates the account; student_id identifies learning data.
             g.user_id = payload["sub"]
-            user = get_user_store().find_by_id(g.user_id)
+            user = user_store.find_by_id(g.user_id)
             if not user:
-                return jsonify({"error": "User account was not found."}), 401
-            user = get_user_store().ensure_student_id(user)
+                return _auth_error("User account was not found.", "account_not_found")
+            if user.get("account_status") == "on_hold":
+                return _auth_error(
+                    "Your account is on hold until you have spoken with a counselor.",
+                    "account_on_hold",
+                    403,
+                )
+            if payload["tv"] != token_version_of(user):
+                return _auth_error(
+                    "Your account has changed. Please log in again.", "token_version_changed"
+                )
+
+            session_store.touch(session)
+
+            user = user_store.ensure_student_id(user)
             g.current_user = user
+            g.session_id = session["session_id"]
             g.student_id = user.get("student_id") or payload.get("student_id") or g.user_id
             g.user_role = user.get("role")
 
-        except jwt.ExpiredSignatureError:
-            return jsonify({
-                "error": "Your session has expired. Please log in again."
-            }), 401
+        except SessionInvalidError as error:
+            return _auth_error(error.message, error.code)
 
-        except PyMongoError:
-            return jsonify({
-                "error": "Authentication service is unavailable."
-            }), 503
+        except jwt.ExpiredSignatureError:
+            return _auth_error(
+                "Your session has expired. Please log in again.", "token_expired"
+            )
+
+        except (PyMongoError, RuntimeError) as error:
+            # Without the database or the signing key the session cannot be
+            # checked, so the request is refused.
+            logger.error("Session validation unavailable: %s", type(error).__name__)
+            return _auth_error(
+                "Authentication service is unavailable.", "auth_unavailable", 503
+            )
 
         except (jwt.InvalidTokenError, KeyError, InvalidId):
-            return jsonify({
-                "error": "Invalid authentication token."
-            }), 401
+            return _auth_error("Invalid authentication token.", "invalid_token")
 
         return view_function(*args, **kwargs)
 
     return wrapped
 
 
-def revoke_current_token() -> bool:
-    """Revoke the JWT token from the Authorization header of the current request."""
-    auth_header = request.headers.get("Authorization", "")
-    if not auth_header.startswith("Bearer "):
-        return False
-    token = auth_header.split(" ", 1)[1].strip()
-    if not token:
-        return False
-    exp = None
-    try:
-        secret = get_jwt_secret()
-        payload = jwt.decode(token, secret, algorithms=[JWT_ALGORITHM], options={"verify_exp": False})
-        exp = payload.get("exp")
-    except (jwt.InvalidTokenError, RuntimeError):
-        exp = None
+def revoke_current_session() -> bool:
+    """Revoke the session of the current request.
 
-    try:
-        return get_user_store().revoke_token(token, exp)
-    except PyMongoError as error:
-        logger.error("Database error during token revocation: %s", error)
+    Returns False when the request has no valid token, so there is nothing to
+    revoke. Raises PyMongoError when the change could not be saved.
+    """
+    token = _bearer_token()
+    if token is None:
         return False
+    try:
+        # An expired token may still log out; its signature must be valid.
+        payload = decode_access_token(token, verify_exp=False)
+    except jwt.InvalidTokenError:
+        return False
+
+    revoked = get_session_store().revoke(payload["sid"], payload["sub"])
+    # The session is what counts. The token is also added to the existing
+    # revoked_tokens list, which require_auth still checks.
+    get_user_store().revoke_token(token, payload["exp"])
+    return revoked
 
 
 def require_role(*allowed_roles):

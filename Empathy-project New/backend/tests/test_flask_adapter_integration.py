@@ -12,7 +12,6 @@ verifying all 6 required HTTP status codes:
 """
 
 from unittest.mock import MagicMock, patch
-import jwt
 import pytest
 from flask import Flask, jsonify, request, g
 from pymongo.errors import PyMongoError
@@ -48,11 +47,7 @@ def auth_setup():
 
 
 def _make_token(student_id="student-1"):
-    return jwt.encode(
-        {"sub": student_id, "student_id": student_id, "exp": 4_102_444_800},
-        "integration-test-secret",
-        algorithm="HS256",
-    )
+    return auth.create_access_token(UserStoreStub().find_by_id(student_id))
 
 
 @pytest.fixture

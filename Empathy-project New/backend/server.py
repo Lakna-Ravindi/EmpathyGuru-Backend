@@ -26,7 +26,7 @@ from auth import (
     get_user_store,
     require_auth,
     require_role,
-    revoke_current_token,
+    revoke_current_session,
     validate_jwt_secret,
     is_production_mode,
 )
@@ -125,6 +125,8 @@ if is_production_mode():
 flask_secret = (os.getenv("FLASK_SECRET_KEY") or os.getenv("SECRET_KEY") or "").strip()
 if is_production_mode() and not flask_secret:
     raise RuntimeError("CRITICAL: FLASK_SECRET_KEY is not configured in production environment.")
+if is_production_mode() and len(flask_secret) < 32:
+    raise RuntimeError("CRITICAL: FLASK_SECRET_KEY must be at least 32 characters in production.")
 if flask_secret:
     app.config["SECRET_KEY"] = flask_secret
 
@@ -1096,10 +1098,17 @@ def register_with_assessments():
                 pass
         return jsonify({"error": "Could not complete registration. Please try again."}), 503
 
+    try:
+        access_token = create_access_token(stored)
+    except PyMongoError as exc:
+        # The account is saved. Without a token the frontend opens the login page.
+        app.logger.error("Could not start a session after registration: %s", type(exc).__name__)
+        access_token = None
+
     return jsonify({
         "message": "Registration successful.",
         "tier": screening["tier"],   # "green" or "amber" only, no scores
-        "access_token": create_access_token(stored),
+        "access_token": access_token,
         "student": {
             "id": created_id,
             "student_id": student_id,
@@ -1200,7 +1209,10 @@ def get_my_user():
 
 @app.post("/api/auth/logout")
 def logout():
-    revoke_current_token()
+    try:
+        revoke_current_session()
+    except PyMongoError:
+        return jsonify({"error": "Could not log out on the server. Please try again."}), 503
     return jsonify({"message": "Logged out successfully."}), 200
 
 

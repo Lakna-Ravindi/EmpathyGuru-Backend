@@ -2,7 +2,6 @@ import sys
 from pathlib import Path
 from unittest.mock import Mock, patch
 
-import jwt
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -77,10 +76,8 @@ def client():
     with patch.object(auth, "JWT_SECRET_KEY", "test-secret"), patch.object(
         auth, "get_user_store", return_value=UserStoreStub()
     ):
-        token = jwt.encode(
-            {"sub": "student-1", "exp": 4_102_444_800},
-            "test-secret",
-            algorithm="HS256",
+        token = auth.create_access_token(
+            {"_id": "student-1", "username": "student", "email": "student@example.test"}
         )
         test_client = server.app.test_client()
         test_client.environ_base["HTTP_AUTHORIZATION"] = f"Bearer {token}"
