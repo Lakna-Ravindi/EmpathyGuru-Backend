@@ -68,7 +68,7 @@ def test_01_objectives_and_required_items(skill3_data):
     assert by_id["obj_03_02"]["required_items"] == ["activity_03_02", "quiz_03_02"]
     assert by_id["obj_03_03"]["required_items"] == ["activity_03_03", "quiz_03_03"]
     assert by_id["obj_03_04"]["required_items"] == ["activity_03_04", "quiz_03_04"]
-    assert by_id["obj_03_05"]["required_items"] == ["video_03_01", "Video-Based_Activity_03_01", "quiz_03_05"]
+    assert by_id["obj_03_05"]["required_items"] == ["Video-Based_Activity_03_01", "quiz_03_05"]
     assert by_id["obj_03_06"]["required_items"] == ["activity_03_07", "quiz_03_06"]
 
 
@@ -143,9 +143,8 @@ def test_03_video_video_activity_grounding_and_reflection_completion(skill3_data
     assert r_ref.status_code == 200
     assert "reflection_03_01" in r_ref.get_json()["completed_item_ids"]
 
-    # obj_03_05: video_03_01 + Video-Based_Activity_03_01 + quiz_03_05 required
+    # obj_03_05: Video-Based_Activity_03_01 + quiz_03_05 required
     for item_id, item_type in [
-        ("video_03_01", "video"),
         ("Video-Based_Activity_03_01", "activity"),
     ]:
         resp = client.post(

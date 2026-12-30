@@ -113,14 +113,7 @@ def test_late_assignment_video_based_activity_and_debrief(skill2_data):
     actual_debrief = {row["component"]: row["detail"] for row in act["breakdown_rows"]}
     assert actual_debrief == expected_debrief
 
-    reflection = by_id["obj_02_05"]["reflection"]
-    assert reflection["item_id"] == "reflection_02_05"
-    assert reflection["display_category"] == "Video-Based Activity"
-    assert reflection["requires_video"] == "video_02_02"
-    assert reflection["question"] == (
-        "You are participating in a team activity and notice that you are suddenly "
-        "becoming overly aggressive and competitive. How will you apply awareness here?"
-    )
+    assert by_id["obj_02_05"]["reflection"] is None
 
 
 def test_skill2_progress_persistence(isolated_client):
@@ -136,9 +129,6 @@ def test_skill2_progress_persistence(isolated_client):
                     "moment_awareness": "Awareness",
                 }
             }
-        }),
-        ("reflection_02_05", "reflection", {
-            "reflection": "I will pause, notice my competitive tone, and listen to my teammates."
         }),
         ("content_02_03_attention_stability", "text", {}),
     ]:
@@ -157,11 +147,9 @@ def test_skill2_progress_persistence(isolated_client):
     for item_id in (
         "video_02_02",
         "activity_02_04_late_assignment",
-        "reflection_02_05",
         "content_02_03_attention_stability",
     ):
         assert item_id in prog["completed_item_ids"]
-    assert "pause, notice my competitive tone" in prog["reflections"]["reflection_02_05"]
 
 
 def test_chatbot_curriculum_retrieval_for_late_assignment():
@@ -180,14 +168,6 @@ def test_chatbot_curriculum_retrieval_for_late_assignment():
         limit=5,
     )
     assert any("Heedfulness" in (h.get("content") or "") for h in debrief_hits)
-
-    reflection_hits = retrieve_approved_seek_content(
-        query="overly aggressive and competitive apply awareness team activity",
-        skill_id="skill_02",
-        objective_id="obj_02_05",
-        limit=5,
-    )
-    assert any("overly aggressive and competitive" in (h.get("content") or "") for h in reflection_hits)
 
     activity = get_learning_activity(
         skill_id="skill_02",
