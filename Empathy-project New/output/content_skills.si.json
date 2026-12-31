@@ -614,24 +614,6 @@
             "optional": true,
             "required": false,
             "status": "active"
-          },
-          {
-            "item_id": "Video-Based_Activity_02_01",
-            "skill_id": "skill_02",
-            "objective_id": "obj_02_01",
-            "type": "activity",
-            "title": "ඔබ පළ කිරීමට පෙර විරාම කරන්න - ඇද දමන්න",
-            "display_category": "වීඩියෝ පාදක ක්‍රියාකාරකම්",
-            "category": "activity",
-            "activity_type": "draganddrop_activity",
-            "rendering_method": "html",
-            "content_path": "/activities/skill_02/Video-Based_Activity_02_01.html",
-            "instructions": "‘Pause Before You Post’ රීල් එක නැරඹීමෙන් පසු, නිවැරදි පිළිතුර එක් එක් ප්‍රශ්නයට ඇද දමන්න (drag කරන්න).",
-            "duration": "විනාඩි 5",
-            "estimated_duration": 5,
-            "required": true,
-            "requires_video": "video_02_01",
-            "status": "active"
           }
         ],
         "videos": [
@@ -642,14 +624,14 @@
             "description": "නිමලී විසින් එදිනෙදා එක් අවස්ථාවකදී සිහියෙන් සිටීම, මනස පිහිටුවා ගැනීම සහ දැනුවත්භාවය පෙන්වන තත්පර 60 ක රීල් එකක්.",
             "duration": "මinute 1",
             "url": "/Lumi/skill_02/video_02_01_pause_before_you_post.html",
-            "category": "video"
+            "category": "video",
+            "required": true
           }
         ],
         "quiz": null,
         "reflection": null,
         "required_items": [
-          "video_02_01",
-          "Video-Based_Activity_02_01"
+          "video_02_01"
         ]
       },
       {

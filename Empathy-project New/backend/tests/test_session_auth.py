@@ -384,6 +384,137 @@ def test_production_does_not_start_without_valid_secrets(changes, message):
     assert message in result.stderr
 
 
+# --- Token refresh ------------------------------------------------------------
+
+
+def test_refresh_issues_new_token_for_same_session(client, session_collection):
+    first_token = login(client)
+    first_claims = claims_of(first_token)
+    # Simulate PyMongo returning a naive UTC datetime for expires_at.
+    session = session_collection.documents[first_claims["sid"]]
+    session["expires_at"] = session["expires_at"].replace(tzinfo=None)
+
+    response = client.post("/api/auth/refresh", headers={"Authorization": f"Bearer {first_token}"})
+    assert response.status_code == 200
+    second_token = response.get_json()["access_token"]
+    second_claims = claims_of(second_token)
+
+    assert len(session_collection.documents) == 1
+    assert second_claims["sid"] == first_claims["sid"]
+    assert second_claims["sub"] == first_claims["sub"]
+    assert second_claims["jti"] != first_claims["jti"]
+    assert me(client, second_token).status_code == 200
+
+
+def test_refresh_never_outlives_absolute_session_expiry(client, session_collection):
+    token = login(client)
+    session = session_collection.documents[claims_of(token)["sid"]]
+    session["expires_at"] = datetime.now(timezone.utc) + timedelta(minutes=4)
+
+    response = client.post("/api/auth/refresh", headers={"Authorization": f"Bearer {token}"})
+    assert response.status_code == 200
+    claims = claims_of(response.get_json()["access_token"])
+    assert claims["exp"] - claims["iat"] <= 4 * 60
+
+
+def test_refresh_rejects_idle_revoked_and_expired_sessions(client, session_collection):
+    token = login(client)
+    session = session_collection.documents[claims_of(token)["sid"]]
+
+    session["last_seen_at"] = datetime.now(timezone.utc) - timedelta(minutes=30)
+    assert_rejected(
+        client.post("/api/auth/refresh", headers={"Authorization": f"Bearer {token}"}),
+        "session_idle_timeout",
+    )
+
+    session["last_seen_at"] = datetime.now(timezone.utc)
+    session["expires_at"] = datetime.now(timezone.utc)
+    assert_rejected(
+        client.post("/api/auth/refresh", headers={"Authorization": f"Bearer {token}"}),
+        "session_expired",
+    )
+
+    session["expires_at"] = datetime.now(timezone.utc) + timedelta(hours=1)
+    session["revoked"] = True
+    assert_rejected(
+        client.post("/api/auth/refresh", headers={"Authorization": f"Bearer {token}"}),
+        "session_revoked",
+    )
+
+
+def test_multi_tab_refresh_does_not_revoke_other_tab_and_tracks_idle_consistently(client, session_collection):
+    # Case 1: Two separate logins (two tabs, independent sessions for the same student)
+    tab_a_token = login(client)
+    tab_b_token = login(client)
+    tab_a_sid = claims_of(tab_a_token)["sid"]
+    tab_b_sid = claims_of(tab_b_token)["sid"]
+    assert tab_a_sid != tab_b_sid
+
+    refresh_resp = client.post("/api/auth/refresh", headers={"Authorization": f"Bearer {tab_a_token}"})
+    assert refresh_resp.status_code == 200
+    tab_a_refreshed = refresh_resp.get_json()["access_token"]
+
+    # Tab B continues working with its existing token
+    assert me(client, tab_b_token).status_code == 200
+    assert me(client, tab_a_refreshed).status_code == 200
+
+    # Idle timeout on Tab B is independent of Tab A's refresh
+    session_collection.documents[tab_b_sid]["last_seen_at"] = datetime.now(timezone.utc) - timedelta(minutes=30)
+    assert_rejected(me(client, tab_b_token), "session_idle_timeout")
+    assert me(client, tab_a_refreshed).status_code == 200
+
+    # Case 2: Duplicated tab sharing the same session (sid)
+    shared_a = tab_a_refreshed
+    shared_b = tab_a_token  # Earlier valid token from the same session before refresh
+    assert claims_of(shared_a)["sid"] == claims_of(shared_b)["sid"]
+    assert me(client, shared_b).status_code == 200
+
+    # Activity on Tab A updates last_seen_at for the shared session
+    session_collection.documents[tab_a_sid]["last_seen_at"] = datetime.now(timezone.utc) - timedelta(minutes=20)
+    assert client.post("/api/auth/refresh", headers={"Authorization": f"Bearer {shared_a}"}).status_code == 200
+    assert datetime.now(timezone.utc) - session_collection.documents[tab_a_sid]["last_seen_at"] < timedelta(seconds=10)
+    assert me(client, shared_b).status_code == 200
+
+
+def test_refresh_rate_limit_returns_429_without_revoking_session_and_recovers(client, session_collection, monkeypatch):
+    import rate_limiter
+
+    limiter = rate_limiter.MultiWorkerRateLimiter.__new__(rate_limiter.MultiWorkerRateLimiter)
+    limiter.is_connected = False
+    limiter.collection = None
+    limiter._memory_store = {}
+    limiter._connect = lambda: None
+    monkeypatch.setattr(rate_limiter, "_rate_limiter", limiter)
+    monkeypatch.setenv("RATELIMIT_ENABLED", "true")
+    monkeypatch.setenv("RATELIMIT_REFRESH_LIMIT", "3")
+
+    now = [1_700_000_000]
+    monkeypatch.setattr(rate_limiter.time, "time", lambda: now[0])
+
+    token = login(client)
+    sid = claims_of(token)["sid"]
+
+    # First 3 refresh requests within the 60s window succeed
+    for _ in range(3):
+        resp = client.post("/api/auth/refresh", headers={"Authorization": f"Bearer {token}"})
+        assert resp.status_code == 200
+
+    # 4th request is rate-limited with 429 and Retry-After
+    limited = client.post("/api/auth/refresh", headers={"Authorization": f"Bearer {token}"})
+    assert limited.status_code == 429
+    assert limited.get_json()["retry_after"] > 0
+    assert "Retry-After" in limited.headers
+
+    # Session is NOT revoked and still works for normal API requests
+    assert session_collection.documents[sid]["revoked"] is False
+    assert me(client, token).status_code == 200
+
+    # After the 60s rate-limit window expires, refresh succeeds again
+    now[0] += 61
+    recovered = client.post("/api/auth/refresh", headers={"Authorization": f"Bearer {token}"})
+    assert recovered.status_code == 200
+
+
 # --- Real MongoDB (set TEST_MONGODB_URI to a disposable server to run) ----------
 
 

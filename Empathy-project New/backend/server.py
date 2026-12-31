@@ -24,6 +24,7 @@ from auth import (
     VALID_GENDERS,
     create_access_token,
     get_user_store,
+    refresh_access_token,
     require_auth,
     require_role,
     revoke_current_session,
@@ -1205,6 +1206,18 @@ def get_current_student():
 @require_auth
 def get_my_user():
     return get_current_student()
+
+
+@app.post("/api/auth/refresh")
+@rate_limit("auth_refresh", default_limit=20, window_seconds=60, env_var="RATELIMIT_REFRESH_LIMIT")
+@require_auth
+def refresh_session_token():
+    """Issue a fresh access token for an active, validated session."""
+    try:
+        token = refresh_access_token(g.current_user, g.current_session)
+        return jsonify({"access_token": token}), 200
+    except (PyMongoError, RuntimeError):
+        return jsonify({"error": "Could not refresh session."}), 503
 
 
 @app.post("/api/auth/logout")

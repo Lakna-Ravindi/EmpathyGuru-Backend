@@ -614,24 +614,6 @@
             "optional": true,
             "required": false,
             "status": "active"
-          },
-          {
-            "item_id": "Video-Based_Activity_02_01",
-            "skill_id": "skill_02",
-            "objective_id": "obj_02_01",
-            "type": "activity",
-            "title": "பதிவிடுவதற்குக் முன்பு இடைநிறுத்தம் செய்யுங்கள் – இழுத்து விடவும் (Drag and Drop)",
-            "display_category": "வீடியோ அடிப்படையிலான செயல்பாடு",
-            "category": "activity",
-            "activity_type": "draganddrop_activity",
-            "rendering_method": "html",
-            "content_path": "/activities/skill_02/Video-Based_Activity_02_01.html",
-            "instructions": "'பதிவிடுவதற்கு முன் சற்று யோசி' (Pause Before You Post) ரீலைப் பார்த்த பிறகு, சரியான பதிலை ஒவ்வொரு கேள்விக்கும் இழுத்து விடவும்.",
-            "duration": "5 நிமிடங்கள்",
-            "estimated_duration": 5,
-            "required": true,
-            "requires_video": "video_02_01",
-            "status": "active"
           }
         ],
         "videos": [
@@ -642,14 +624,14 @@
             "description": "நிமாலி ஒரு சாதாரண கணத்தில் கவனமுடைமை, மனநிறைவு மற்றும் விழிப்புணர்வை வெளிப்படுத்தும் 60 வினாடி ரீல்.",
             "duration": "1 நிமிடம்",
             "url": "/Lumi/skill_02/video_02_01_pause_before_you_post.html",
-            "category": "video"
+            "category": "video",
+            "required": true
           }
         ],
         "quiz": null,
         "reflection": null,
         "required_items": [
-          "video_02_01",
-          "Video-Based_Activity_02_01"
+          "video_02_01"
         ]
       },
       {

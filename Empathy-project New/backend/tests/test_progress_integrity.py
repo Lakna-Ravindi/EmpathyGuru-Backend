@@ -676,26 +676,21 @@ def _find_curriculum_item(service, item_id):
     raise AssertionError(f"Missing canonical curriculum item: {item_id}")
 
 
-def test_authored_correct_option_questions_are_server_validated():
+def test_obj_02_01_requires_video_02_01_without_removed_html_activity():
     service = ProgressService()
-    item = _find_curriculum_item(service, "Video-Based_Activity_02_01")
-    assert service.completion_evidence_policy(item) == "multiple_choice"
-    answers = {
-        question["id"]: question["correct_option"]
-        for question in item["questions"]
-    }
-
-    result = service.validate_completion_evidence(
-        item,
-        {"version": 1, "kind": "multiple_choice", "payload": {"answers": answers}},
-    )
-    assert result["verified"] is True
-    answers[item["questions"][0]["id"]] = "not-a-canonical-option"
-    with pytest.raises(CompletionEvidenceError):
-        service.validate_completion_evidence(
-            item,
-            {"version": 1, "kind": "multiple_choice", "payload": {"answers": answers}},
-        )
+    obj_02_01 = None
+    for chapter in service.structure.get("chapters", []):
+        for objective in chapter.get("objectives", []):
+            if objective.get("objective_id") == "obj_02_01":
+                obj_02_01 = objective
+                break
+    assert obj_02_01 is not None
+    item_ids = [item.get("item_id") for item in obj_02_01.get("items", [])]
+    assert "Video-Based_Activity_02_01" not in item_ids
+    assert "video_02_01" in item_ids
+    requirements = service.completion_requirements(obj_02_01)
+    assert requirements["activity_item_ids"] == ["video_02_01"]
+    assert requirements["require_all_activities"] is True
 
 
 @pytest.mark.parametrize(

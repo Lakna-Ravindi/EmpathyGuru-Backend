@@ -996,14 +996,15 @@ class ProgressService:
                 "quiz_passing_scores": quiz_passing_scores,
                 "require_all_activities": True,
             }
+        is_skill_02_01 = objective_id == "obj_02_01"
         is_skill_03 = objective_id.startswith("obj_03_")
         is_skill_06 = objective_id.startswith("obj_06_")
         is_skill_07 = objective_id.startswith("obj_07_")
         is_skill_08 = objective_id.startswith("obj_08_")
-        required_ids = set(objective.get("required_item_ids") or []) if (is_skill_03 or is_skill_06 or is_skill_07) else set()
+        required_ids = set(objective.get("required_item_ids") or []) if (is_skill_02_01 or is_skill_03 or is_skill_06 or is_skill_07) else set()
         allowed_types = (
             {"activity", "practice", "video", "text"}
-            if (is_skill_08 or is_skill_03 or is_skill_06 or is_skill_07)
+            if (is_skill_08 or is_skill_03 or is_skill_06 or is_skill_07 or is_skill_02_01)
             else {"activity", "practice", "reflection"}
         )
         for item in objective.get("items", []):
@@ -1024,7 +1025,7 @@ class ProgressService:
         return {
             "activity_item_ids": activity_item_ids,
             "quiz_passing_scores": quiz_passing_scores,
-            "require_all_activities": is_skill_08 or is_skill_03 or is_skill_06 or is_skill_07,
+            "require_all_activities": is_skill_08 or is_skill_03 or is_skill_06 or is_skill_07 or is_skill_02_01,
         }
 
     @classmethod
