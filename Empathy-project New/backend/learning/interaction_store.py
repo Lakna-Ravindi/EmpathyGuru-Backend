@@ -1704,3 +1704,201 @@ class LearningStore:
             )
 
         return summary
+
+    def get_platform_stats(self):
+        """Return platform-wide learning progress and interaction counts."""
+        if not self.is_available and not self._check_or_reconnect():
+            if is_production_mode():
+                raise PyMongoError("MongoDB is unavailable. Cannot load platform statistics.")
+            progress_docs = list(self.local_storage["progress"].values())
+            interactions = list(self.local_storage["interactions"])
+            conversations = list(self.local_storage["conversations"].values())
+            completed_skills = sum(1 for p in progress_docs if p.get("completed") or p.get("percentage", 0) >= 100)
+            avg_pct = round(
+                sum(float(p.get("percentage", 0) or 0) for p in progress_docs) / len(progress_docs), 1
+            ) if progress_docs else 0.0
+            return {
+                "total_interactions": len(interactions),
+                "total_conversations": len(conversations),
+                "total_progress_records": len(progress_docs),
+                "completed_skills_count": completed_skills,
+                "average_completion_percentage": avg_pct,
+            }
+
+        total_interactions = self.interactions.count_documents({})
+        total_conversations = self.conversations.count_documents({}) if self.conversations is not None else 0
+        total_progress_records = self.progress.count_documents({})
+        completed_skills_count = self.progress.count_documents(
+            {"$or": [{"completed": True}, {"completion_percentage": {"$gte": 100}}, {"percentage": {"$gte": 100}}]}
+        )
+
+        avg_pipeline = [
+            {
+                "$group": {
+                    "_id": None,
+                    "avg_pct": {
+                        "$avg": {
+                            "$ifNull": ["$completion_percentage", {"$ifNull": ["$percentage", 0]}]
+                        }
+                    },
+                }
+            }
+        ]
+        avg_doc = next(self.progress.aggregate(avg_pipeline), None)
+        avg_pct = round(float(avg_doc.get("avg_pct") or 0), 1) if avg_doc else 0.0
+
+        return {
+            "total_interactions": total_interactions,
+            "total_conversations": total_conversations,
+            "total_progress_records": total_progress_records,
+            "completed_skills_count": completed_skills_count,
+            "average_completion_percentage": avg_pct,
+        }
+
+    def list_interactions_for_review(self, limit=25, page=1, status_filter=None, search=None):
+        """Return paginated interactions paired with their latest evaluation status."""
+        import re
+
+        limit = max(1, min(int(limit or 25), 100))
+        page = max(1, int(page or 1))
+        search_clean = (search or "").strip()
+
+        def _serialize_dt(val):
+            return val.isoformat() if hasattr(val, "isoformat") else val
+
+        def _format_eval(ev):
+            if not ev:
+                return None
+            return {
+                "correct_skill_selected": ev.get("correct_skill_selected"),
+                "activity_matches_emotion": ev.get("activity_matches_emotion"),
+                "response_educationally_aligned": ev.get("response_educationally_aligned"),
+                "notes": ev.get("notes", ""),
+                "reviewer_id": ev.get("reviewer_id"),
+                "timestamp": _serialize_dt(ev.get("timestamp")),
+            }
+
+        if not self.is_available and not self._check_or_reconnect():
+            if is_production_mode():
+                raise PyMongoError("MongoDB is unavailable. Cannot load interactions.")
+            eval_by_iid = {}
+            for ev in self.local_storage["evaluations"]:
+                eval_by_iid[str(ev.get("interaction_id"))] = ev
+            rows = []
+            for idx, item in enumerate(reversed(self.local_storage["interactions"])):
+                iid = str(item.get("_id") or f"local-{idx}")
+                ev = eval_by_iid.get(iid)
+                rows.append({
+                    "id": iid,
+                    "student_id": item.get("student_id"),
+                    "question": item.get("question", ""),
+                    "detected_emotion": item.get("detected_emotion", "unknown"),
+                    "selected_skill": item.get("selected_skill"),
+                    "status": item.get("status"),
+                    "timestamp": _serialize_dt(item.get("timestamp")),
+                    "evaluated": ev is not None,
+                    "evaluation": _format_eval(ev),
+                })
+
+            evaluated_count = sum(1 for r in rows if r["evaluated"])
+            pending_count = len(rows) - evaluated_count
+
+            if status_filter == "evaluated":
+                rows = [r for r in rows if r["evaluated"]]
+            elif status_filter == "pending":
+                rows = [r for r in rows if not r["evaluated"]]
+
+            if search_clean:
+                search_lower = search_clean.lower()
+
+                def _skill_text(val):
+                    if isinstance(val, dict):
+                        return f"{val.get('id', '')} {val.get('title', '')}".lower()
+                    return str(val or "").lower()
+
+                rows = [
+                    r for r in rows
+                    if search_lower in (r.get("student_id") or "").lower()
+                    or search_lower in _skill_text(r.get("selected_skill"))
+                    or search_lower in (r.get("detected_emotion") or "").lower()
+                    or search_lower in (r.get("question") or "").lower()
+                ]
+
+            total = len(rows)
+            start = (page - 1) * limit
+            return {
+                "interactions": rows[start:start + limit],
+                "total": total,
+                "page": page,
+                "limit": limit,
+                "evaluated_count": evaluated_count,
+                "pending_count": pending_count,
+            }
+
+        # MongoDB path: filter, count, sort, and paginate directly in MongoDB.
+        eval_docs = list(self.evaluations.find({}).sort("timestamp", -1))
+        eval_by_iid = {}
+        evaluated_object_ids = []
+        for ev in eval_docs:
+            raw_iid = ev.get("interaction_id")
+            key = str(raw_iid)
+            if key not in eval_by_iid:
+                eval_by_iid[key] = ev
+                if isinstance(raw_iid, ObjectId):
+                    evaluated_object_ids.append(raw_iid)
+                elif isinstance(raw_iid, str) and ObjectId.is_valid(raw_iid):
+                    evaluated_object_ids.append(ObjectId(raw_iid))
+
+        total_all = self.interactions.count_documents({})
+        evaluated_count = (
+            self.interactions.count_documents({"_id": {"$in": evaluated_object_ids}})
+            if evaluated_object_ids
+            else 0
+        )
+        pending_count = max(0, total_all - evaluated_count)
+
+        query = {}
+        if status_filter == "evaluated":
+            query["_id"] = {"$in": evaluated_object_ids}
+        elif status_filter == "pending" and evaluated_object_ids:
+            query["_id"] = {"$nin": evaluated_object_ids}
+
+        if search_clean:
+            pattern = {"$regex": re.escape(search_clean), "$options": "i"}
+            query["$or"] = [
+                {"student_id": pattern},
+                {"selected_skill": pattern},
+                {"selected_skill.title": pattern},
+                {"selected_skill.id": pattern},
+                {"detected_emotion": pattern},
+                {"question": pattern},
+            ]
+
+        total = self.interactions.count_documents(query)
+        skip = (page - 1) * limit
+        cursor = self.interactions.find(query).sort("timestamp", -1).skip(skip).limit(limit)
+
+        rows = []
+        for item in cursor:
+            iid = str(item.get("_id"))
+            ev = eval_by_iid.get(iid)
+            rows.append({
+                "id": iid,
+                "student_id": item.get("student_id"),
+                "question": item.get("question", ""),
+                "detected_emotion": item.get("detected_emotion", "unknown"),
+                "selected_skill": item.get("selected_skill"),
+                "status": item.get("status"),
+                "timestamp": _serialize_dt(item.get("timestamp")),
+                "evaluated": ev is not None,
+                "evaluation": _format_eval(ev),
+            })
+
+        return {
+            "interactions": rows,
+            "total": total,
+            "page": page,
+            "limit": limit,
+            "evaluated_count": evaluated_count,
+            "pending_count": pending_count,
+        }

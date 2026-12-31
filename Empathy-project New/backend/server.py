@@ -1217,16 +1217,23 @@ def logout():
 
 
 def public_user(student):
+    created_at = student.get("created_at")
+    if hasattr(created_at, "isoformat"):
+        created_at = created_at.isoformat()
     user = {
         "id": str(student["_id"]),
         "name": student.get("name"),
         "username": student["username"],
         "email": student["email"],
         "role": student.get("role", "student"),
+        "account_status": student.get("account_status", "active"),
+        "created_at": created_at,
     }
     if student.get("name"):
         user["name"] = student["name"]
     if user["role"] == "student":
+        if student.get("student_id"):
+            user["student_id"] = student.get("student_id")
         user["gender"] = student.get("gender")
         if student.get("age_group"):
             user["age_group"] = student["age_group"]
@@ -1334,6 +1341,8 @@ def get_profile():
 @app.delete("/api/users/<user_id>")
 @require_role("admin")
 def delete_user(user_id):
+    if user_id == getattr(g, "user_id", None):
+        return jsonify({"error": "You cannot delete your own administrator account."}), 400
     try:
         if not student_store.delete_user(user_id):
             return jsonify({"error": "User was not found."}), 404
@@ -2945,6 +2954,80 @@ def evaluation_summary():
         return jsonify({
             "error": "Could not calculate the evaluation summary."
         }), 503
+
+
+@app.get("/api/admin/overview")
+@require_role("admin")
+def admin_overview():
+    """Return real-time platform overview metrics for the Admin Dashboard."""
+    try:
+        users = student_store.list_users()
+        students = [u for u in users if u.get("role", "student") == "student"]
+        admins = [u for u in users if u.get("role") == "admin"]
+
+        safety_cases = []
+        if safety_store is not None and getattr(safety_store, "is_available", False):
+            safety_cases = safety_store.list_cases(include_resolved=True)
+
+        restricted_students = sum(1 for c in safety_cases if c.get("restriction_active"))
+        pending_safety_cases = sum(
+            1 for c in safety_cases
+            if c.get("restriction_active")
+            or c.get("screening_required")
+            or c.get("authorisation_status") == "pending"
+        )
+        resolved_safety_cases = sum(
+            1 for c in safety_cases if c.get("authorisation_status") == "approved"
+        )
+
+        restricted_ids = {c.get("student_id") for c in safety_cases if c.get("restriction_active")}
+        active_students = sum(
+            1 for s in students
+            if s.get("account_status", "active") != "on_hold"
+            and s.get("student_id") not in restricted_ids
+        )
+
+        eval_summary = learning_store.evaluation_summary()
+        platform_stats = learning_store.get_platform_stats()
+
+        return jsonify({
+            "users": {
+                "total_students": len(students),
+                "active_students": active_students,
+                "total_admins": len(admins),
+                "restricted_students": restricted_students,
+            },
+            "safety": {
+                "pending_cases": pending_safety_cases,
+                "resolved_cases": resolved_safety_cases,
+                "restricted_students": restricted_students,
+            },
+            "evaluations": eval_summary,
+            "learning": platform_stats,
+        }), 200
+    except PyMongoError:
+        return jsonify({"error": "Could not load admin overview statistics."}), 503
+
+
+@app.get("/api/admin/interactions")
+@require_role("admin")
+def admin_list_interactions():
+    """Return paginated student interactions and their evaluation status."""
+    try:
+        limit = request.args.get("limit", 25, type=int)
+        page = request.args.get("page", 1, type=int)
+        status_filter = request.args.get("status")
+        search = request.args.get("search")
+        return jsonify(
+            learning_store.list_interactions_for_review(
+                limit=limit,
+                page=page,
+                status_filter=status_filter,
+                search=search,
+            )
+        ), 200
+    except PyMongoError:
+        return jsonify({"error": "Could not load learning interactions."}), 503
 
 
 if __name__ == "__main__":
