@@ -7,7 +7,6 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import Mock
 
-import jwt
 import pytest
 from pymongo.errors import DuplicateKeyError
 
@@ -125,11 +124,7 @@ class UserStoreStub:
 
 
 def _make_auth_token(student_id="student-e2e", role="student"):
-    return jwt.encode(
-        {"sub": student_id, "role": role, "exp": 4_102_444_800},
-        "test-secret",
-        algorithm="HS256",
-    )
+    return auth.create_access_token({**UserStoreStub().find_by_id(student_id), "role": role})
 
 
 def _screening_answers(red=False):

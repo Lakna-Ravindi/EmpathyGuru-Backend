@@ -10,7 +10,7 @@
 * **Registration mechanism**: every route is a decorator on the single Flask app in `server.py` using Flask 2.x shortcuts `@app.get/@app.post/@app.put/@app.delete`. Searched the whole backend for `@app.route`, `Blueprint(`, `register_blueprint`, `add_url_rule`, `add_resource`/Flask-RESTful, `APIRouter`/FastAPI, `@api.route`: **none exist**. There are **no Blueprints** and **no dynamically registered routes**. Framework-added `HEAD`/`OPTIONS` for each rule and Flask's built-in `/static/<path:filename>` are not counted as application APIs.
 * **Total registered REST endpoints: 34** (30 unique function-level handlers; `health_check` serves 2 URLs and 3 handlers are thin delegates).
 * **Base URL**: `http://localhost:5000` (`VITE_API_BASE_URL`). Frontend `progressApi.js` appends `/api` itself; `axiosInstance.js` uses full `/api/...` paths.
-* **Auth scheme**: JWT HS256 (`auth.py`), header `Authorization: Bearer <access_token>`, expiry `JWT_EXPIRY_HOURS` (default 24). Token carries `sub` (Mongo `_id`), `student_id`, `username`, `email`, `role`, `jti`. `require_auth` also (1) checks the SHA-256 token hash in `revoked_tokens`, (2) re-loads the user from `users` and takes `role` from the DB, (3) may lazily add `student_id` for legacy users. `require_role('admin')` = `require_auth` + role check. Learning data is keyed by `g.student_id` (e.g. `STU-1A2B3C4D`), never by a client-supplied id.
+* **Auth scheme**: JWT HS256 (`auth.py`), header `Authorization: Bearer <access_token>`, expiry `ACCESS_TOKEN_EXPIRE_MINUTES` (default 30, allowed 15-30; no refresh token). Token carries `sub` (Mongo `_id`), `sid` (session ID), `tv` (token version), `student_id`, `username`, `email`, `role`, `jti`. `require_auth` also (1) checks the SHA-256 token hash in `revoked_tokens` and the session in `sessions` (revoked, 30-minute idle timeout, absolute expiry; 503 if MongoDB is unavailable), (2) re-loads the user from `users` and takes `role` from the DB, (3) may lazily add `student_id` for legacy users. `require_role('admin')` = `require_auth` + role check. Learning data is keyed by `g.student_id` (e.g. `STU-1A2B3C4D`), never by a client-supplied id.
 * **Rate limiting** (`rate_limiter.py`, MongoDB `rate_limits` counter keyed per **client IP**, memory fallback): `register` 5/60s (`/register`, `/register/complete`), `register_validate` 10/60s, `login` 10/60s, `general_chat` + `learning_chat` 30/60s (shared env `RATELIMIT_CHAT_LIMIT`), `general_chat_recommendations` 30/60s. Disabled when `RATELIMIT_ENABLED=false` or under pytest. No other endpoint is rate limited.
 * **CORS**: `flask_cors` for `/api/*` + `after_request` header injection; allowed origins from `CORS_ALLOWED_ORIGINS|CORS_ORIGINS|FRONTEND_URL` (default `http://localhost:5173`, `http://127.0.0.1:5173`); methods header `GET, POST, OPTIONS, PUT, DELETE` (no PATCH). Irrelevant to Postman.
 * **No global error handlers** (`@app.errorhandler` absent): uncaught exceptions return Flask's default HTML 500.
@@ -130,10 +130,10 @@ Registered = decorator executes at import of `server.py`. Active = reachable now
 
 **Error responses**
 
-_(none defined)_
+503 when the session could not be revoked in MongoDB.
 
 
-_Notes:_ No error branch: always 200, even without/with invalid token. Revocation failure (`revoke_current_token()` returning False) is ignored.
+_Notes:_ Marks the session of the token as revoked. Returns 200 without a token or with an invalid one, because there is nothing to revoke.
 
 **Verification**
 
@@ -143,14 +143,14 @@ _Notes:_ No error branch: always 200, even without/with invalid token. Revocatio
 | Authentication required | No (public) |
 | Role-based authorization | No |
 | Validates request data | No |
-| Connects to MongoDB | Yes (revoked_tokens) |
+| Connects to MongoDB | Yes (sessions, revoked_tokens) |
 | Calls Gemini / external | No |
 | Modifies student progress | No |
-| Error handling | Partial (PyMongoError swallowed in auth.revoke_current_token) |
+| Error handling | Yes (503 on PyMongoError) |
 | Used by frontend | Yes |
 | Unused / deprecated | No |
 
-**Security notes:** Unauthenticated write: any string sent as Bearer is SHA-256 hashed and stored (TTL = JWT_EXPIRY_HOURS when token cannot be decoded). Not rate limited. Always returns 200 even if revocation failed. Per-process in-memory revocation set exists in addition to DB.
+**Security notes:** Only a token with a valid signature is accepted for revocation. Not rate limited. Per-process in-memory revocation set exists in addition to DB.
 
 ---
 

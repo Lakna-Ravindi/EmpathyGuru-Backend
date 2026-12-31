@@ -35,3 +35,8 @@ build/
 dist/
 *.egg-info/
 
+
+# Old backup copies (kept locally, not in Git)
+/backups/
+/backend/backups_*/
+/backend/server_backup.py

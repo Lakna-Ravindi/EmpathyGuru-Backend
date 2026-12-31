@@ -10,7 +10,6 @@ Validates that:
 """
 
 from unittest.mock import MagicMock, patch
-import jwt
 import pytest
 from pymongo.errors import PyMongoError
 
@@ -39,11 +38,7 @@ def auth_client():
     stub = UserStoreStub()
     with patch.object(auth, "JWT_SECRET_KEY", "controlled-test-secret"), \
          patch.object(auth, "get_user_store", return_value=stub):
-        token = jwt.encode(
-            {"sub": "student-1", "student_id": "student-1", "exp": 4_102_444_800},
-            "controlled-test-secret",
-            algorithm="HS256",
-        )
+        token = auth.create_access_token(stub.find_by_id("student-1"))
         test_client = server.app.test_client()
         test_client.environ_base["HTTP_AUTHORIZATION"] = f"Bearer {token}"
         yield test_client
