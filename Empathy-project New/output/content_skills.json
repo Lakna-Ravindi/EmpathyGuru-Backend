@@ -614,24 +614,6 @@
             "optional": true,
             "required": false,
             "status": "active"
-          },
-          {
-            "item_id": "Video-Based_Activity_02_01",
-            "skill_id": "skill_02",
-            "objective_id": "obj_02_01",
-            "type": "activity",
-            "title": "Pause Before You Post – Drag and Drop",
-            "display_category": "Video-Based Activity",
-            "category": "activity",
-            "activity_type": "draganddrop_activity",
-            "rendering_method": "html",
-            "content_path": "/activities/skill_02/Video-Based_Activity_02_01.html",
-            "instructions": "After watching the 'Pause Before You Post' reel, drag the correct answer into each question.",
-            "duration": "5 minutes",
-            "estimated_duration": 5,
-            "required": true,
-            "requires_video": "video_02_01",
-            "status": "active"
           }
         ],
         "videos": [
@@ -642,14 +624,14 @@
             "description": "A 60-second reel with Nimali showing heedfulness, mindfulness, and awareness in one everyday moment.",
             "duration": "1 minute",
             "url": "/Lumi/skill_02/video_02_01_pause_before_you_post.html",
-            "category": "video"
+            "category": "video",
+            "required": true
           }
         ],
         "quiz": null,
         "reflection": null,
         "required_items": [
-          "video_02_01",
-          "Video-Based_Activity_02_01"
+          "video_02_01"
         ]
       },
       {

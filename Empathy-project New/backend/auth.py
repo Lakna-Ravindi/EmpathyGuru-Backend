@@ -316,18 +316,14 @@ def token_version_of(user) -> int:
     return int(user.get("token_version") or 0)
 
 
-def create_access_token(student):
-    """Start a new login session and return its access token.
-
-    Raises PyMongoError when the session cannot be saved, so a token without a
-    server-side session is never issued.
-    """
+def _encode_session_token(student: dict, session: dict, issued_at: datetime) -> str:
     secret = get_jwt_secret()
     if not secret:
         raise RuntimeError("JWT_SECRET_KEY is not configured in the environment.")
 
-    session = get_session_store().create(str(student["_id"]))
-    now = session["created_at"]
+    expires_at = session["expires_at"]
+    if expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
 
     payload = {
         "jti": secrets.token_hex(8),
@@ -338,8 +334,8 @@ def create_access_token(student):
         "username": student["username"],
         "email": student["email"],
         "role": student.get("role", "student"),
-        "iat": now,
-        "exp": min(now + ACCESS_TOKEN_LIFETIME, session["expires_at"]),
+        "iat": issued_at,
+        "exp": min(issued_at + ACCESS_TOKEN_LIFETIME, expires_at),
     }
 
     return jwt.encode(
@@ -347,6 +343,21 @@ def create_access_token(student):
         secret,
         algorithm=JWT_ALGORITHM,
     )
+
+
+def create_access_token(student):
+    """Start a new login session and return its access token.
+
+    Raises PyMongoError when the session cannot be saved, so a token without a
+    server-side session is never issued.
+    """
+    session = get_session_store().create(str(student["_id"]))
+    return _encode_session_token(student, session, session["created_at"])
+
+
+def refresh_access_token(student: dict, session: dict) -> str:
+    """Issue a new access token for an already-validated active session."""
+    return _encode_session_token(student, session, datetime.now(timezone.utc))
 
 
 def decode_access_token(token: str, verify_exp: bool = True) -> dict:
@@ -415,6 +426,7 @@ def require_auth(view_function):
 
             user = user_store.ensure_student_id(user)
             g.current_user = user
+            g.current_session = session
             g.session_id = session["session_id"]
             g.student_id = user.get("student_id") or payload.get("student_id") or g.user_id
             g.user_role = user.get("role")
